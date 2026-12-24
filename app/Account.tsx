@@ -25,14 +25,20 @@ function auth() {
   return getAuth(getApps()[0] ?? initializeApp(config));
 }
 
-function safeAuth(){try{return configured?auth():null}catch{return null}}
+function safeAuth() {
+  try {
+    return configured ? auth() : null;
+  } catch {
+    return null;
+  }
+}
 export const ManualAccount = createContext(false);
 
 export async function apiFetch(
   path: "/api/khidmat" | `/api/users${string}` | "/api/tasks",
   options: RequestInit = {},
 ) {
-  const client=safeAuth();
+  const client = safeAuth();
   const user = client?.currentUser;
   const headers = new Headers(options.headers);
   if (user) headers.set("Authorization", "Bearer " + (await user.getIdToken()));
@@ -44,7 +50,7 @@ export async function apiFetch(
     redirect: "error",
   });
   if (client?.currentUser !== user) throw new Error("Account changed.");
-  if (response.status === 401 || (response.status === 403 && user)) {
+  if (response.status === 401) {
     if (client && user) await signOut(client);
     else window.dispatchEvent(new Event("session-ended"));
   }
@@ -77,7 +83,9 @@ async function manual(
   });
   if (method === "GET" && response.status === 401) return "";
   const data = await readAuth(response);
-  if(method!=="DELETE"&&!data.user?.email) throw Error("Missing session. Please sign in again.");return data.user?.email??"";
+  if (method !== "DELETE" && !data.user?.email)
+    throw Error("Missing session. Please sign in again.");
+  return data.user?.email ?? "";
 }
 async function readAuth(response: Response) {
   const data = await response.json().catch(() => null);
@@ -119,7 +127,7 @@ export default function Account({ children }: { children: React.ReactNode }) {
           }),
         },
       );
-      const data = await response.json();
+      const data = await readAuth(response);
       if (!response.ok) throw Error(data.error);
       setNotice(data.message || "Password updated. Sign in again.");
       setReset(null);
@@ -176,7 +184,7 @@ export default function Account({ children }: { children: React.ReactNode }) {
       } catch (err) {
         if (generation !== current) return;
         setError(err instanceof Error ? err.message : "Please sign in again.");
-        if (safeAuth()?.currentUser) await signOut(auth()).catch(()=>{});
+        if (safeAuth()?.currentUser) await signOut(auth()).catch(() => {});
       } finally {
         if (generation === current) setBusy(false);
       }
@@ -208,7 +216,11 @@ export default function Account({ children }: { children: React.ReactNode }) {
     setBusy(true);
     setError("");
     try {
-      const fields=Object.fromEntries(new FormData(form));if(signup&&fields.confirmPassword!==fields.password)throw Error(t("Passwords do not match.","Dono passwords ek jaise likhein."));
+      const fields = Object.fromEntries(new FormData(form));
+      if (signup && fields.confirmPassword !== fields.password)
+        throw Error(
+          t("Passwords do not match.", "Dono passwords ek jaise likhein."),
+        );
       const address = await manual("POST", {
         ...fields,
         action: signup ? "signup" : "login",
@@ -248,7 +260,9 @@ export default function Account({ children }: { children: React.ReactNode }) {
           throw new Error(
             "Google login needs Firebase configuration in Vercel.",
           );
-        await signInWithPopup(auth(), new GoogleAuthProvider());
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await signInWithPopup(auth(), provider);
       }
     } catch (err) {
       const code = err instanceof Error && "code" in err ? err.code : "";
@@ -303,7 +317,17 @@ export default function Account({ children }: { children: React.ReactNode }) {
           {reset !== null ? (
             <form onSubmit={recover}>
               <label>
-                {!reset&&<>Email<input required type="email" name="email" /></>}
+                {!reset && (
+                  <>
+                    Email
+                    <input
+                      required
+                      type="email"
+                      autoComplete="email"
+                      name="email"
+                    />
+                  </>
+                )}
               </label>
               {reset && (
                 <label>
@@ -343,7 +367,7 @@ export default function Account({ children }: { children: React.ReactNode }) {
               <div className="divider">
                 {t("or use email", "ya email istemal karein")}
               </div>
-              <form onSubmit={submit}>
+              <form onSubmit={submit} key={signup ? "signup" : "login"}>
                 {signup && (
                   <label>
                     {t("Full name", "Poora naam")}
@@ -467,6 +491,7 @@ export default function Account({ children }: { children: React.ReactNode }) {
                 onClick={() => {
                   setError("");
                   setSignup(!signup);
+                  history.replaceState(null, "", signup ? "/login" : "/signup");
                 }}
               >
                 {signup

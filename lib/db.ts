@@ -46,14 +46,27 @@ const cache = globalThis as typeof globalThis & {
 };
 
 /** Create indexes once per server process. Safe to call repeatedly. */
-let identityIndexes:Promise<void>|undefined;
-export function ensureIdentityIndexes(){
- if(!identityIndexes){
- identityIndexes=collections().then(async c=>{
- await Promise.all([c.users.createIndex({email:1},{unique:true}),c.users.createIndex({firebaseUid:1},{unique:true,sparse:true}),c.sessions.createIndex({expiresAt:1},{expireAfterSeconds:0}),c.rateLimits.createIndex({expiresAt:1},{expireAfterSeconds:0})]);
- }).catch(error=>{identityIndexes=undefined;throw error})
- }
- return identityIndexes;
+let identityIndexes: Promise<void> | undefined;
+export function ensureIdentityIndexes() {
+  if (!identityIndexes) {
+    identityIndexes = collections()
+      .then(async (c) => {
+        await Promise.all([
+          c.users.createIndex({ email: 1 }, { unique: true }),
+          c.users.createIndex(
+            { firebaseUid: 1 },
+            { unique: true, sparse: true },
+          ),
+          c.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+          c.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        ]);
+      })
+      .catch((error) => {
+        identityIndexes = undefined;
+        throw error;
+      });
+  }
+  return identityIndexes;
 }
 export function ensureIndexes(): Promise<void> {
   if (!cache.khidmatIndexes) {

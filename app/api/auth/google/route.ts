@@ -24,8 +24,14 @@ export async function POST(request: Request) {
     if (!user) {
       const existingEmail = await users.findOne({ email: claims.email });
       if (existingEmail) {
-        if (existingEmail.firebaseUid && existingEmail.firebaseUid !== claims.uid) {
-          return jsonError("This email is already linked to another Google account.", 409);
+        if (
+          existingEmail.firebaseUid &&
+          existingEmail.firebaseUid !== claims.uid
+        ) {
+          return jsonError(
+            "This email is already linked to another Google account.",
+            409,
+          );
         }
         return jsonError(
           "An account with this email already exists. Sign in with your email and password instead.",
@@ -59,7 +65,7 @@ export async function POST(request: Request) {
             "Welcome to Khidmat",
             "Choose how you would like to use Khidmat to finish setting up your account.",
             "/onboarding",
-          );
+          ).catch(() => console.warn("Welcome notification unavailable"));
         }
       } catch (error) {
         if (isDuplicate(error)) {
@@ -70,33 +76,51 @@ export async function POST(request: Request) {
     }
 
     if (user.isSuspended) {
-      return jsonError("This account has been suspended. Contact the Khidmat team.", 403);
+      return jsonError(
+        "This account has been suspended. Contact the Khidmat team.",
+        403,
+      );
     }
 
     // Normalise legacy records created before roles and providers were stored explicitly.
     const legacyRole = user.khidmatRole?.trim().toUpperCase();
     if (
-      (!user.role && (legacyRole === "DONOR" || legacyRole === "VOLUNTEER" || legacyRole === "RECEIVER")) ||
+      (!user.role &&
+        (legacyRole === "DONOR" ||
+          legacyRole === "VOLUNTEER" ||
+          legacyRole === "RECEIVER")) ||
       user.authProvider !== "google"
     ) {
-      const patch: Partial<UserDoc> = { authProvider: "google", updatedAt: now };
-      if (!user.role && (legacyRole === "DONOR" || legacyRole === "VOLUNTEER" || legacyRole === "RECEIVER")) {
+      const patch: Partial<UserDoc> = {
+        authProvider: "google",
+        updatedAt: now,
+      };
+      if (
+        !user.role &&
+        (legacyRole === "DONOR" ||
+          legacyRole === "VOLUNTEER" ||
+          legacyRole === "RECEIVER")
+      ) {
         patch.role = legacyRole;
         patch.onboardingCompleted = true;
         if (legacyRole === "VOLUNTEER") {
-          patch.volunteerStatus = user.verifiedVolunteer === true ? "VERIFIED" : "PENDING";
+          patch.volunteerStatus =
+            user.verifiedVolunteer === true ? "VERIFIED" : "PENDING";
         }
       }
       await users.updateOne({ _id: user._id }, { $set: patch });
       user = { ...user, ...patch };
     }
 
-    return jsonOk({ user: toUserDTO(user),email:user.email });
+    return jsonOk({ user: toUserDTO(user), email: user.email });
   } catch (error) {
     if (isDuplicate(error)) {
       return jsonError("This email already belongs to another account.", 409);
     }
-    console.error("[khidmat] google failed",error instanceof Error?error.name:"unknown");
+    console.error(
+      "[khidmat] google failed",
+      error instanceof Error ? error.name : "unknown",
+    );
     return jsonError("Could not save your account. Please try again.", 503);
   }
 }

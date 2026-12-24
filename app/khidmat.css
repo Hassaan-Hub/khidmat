@@ -5,3 +5,5 @@
 
 .auth-card .accept{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auth-card .accept input{width:18px;margin:0;accent-color:#04734c}.auth-card select{display:block;width:100%;background:inherit;color:inherit;border:1px solid #c9d5ca;border-radius:10px;padding:11px;margin-top:6px}.auth-card a{text-decoration:underline}
 
+
+.start-view{display:grid;min-height:60vh;place-items:center;font-weight:700;font-size:24px;color:#056848}.auth-card .accept a{text-decoration:underline}.auth-card select{max-width:100%}.auth-card input[type=checkbox]{width:18px;height:18px;margin:0}.auth-card input,.auth-card select{font-size:16px}.board article{overflow-wrap:anywhere}

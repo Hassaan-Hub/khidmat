@@ -7,7 +7,6 @@ import { loginSchema, firstIssue } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
-
     if (!sameOrigin(request)) return jsonError("Invalid request origin.", 403);
     const body = await readJson(request);
     if (!body) return jsonError("Expected a JSON request.", 415);
@@ -18,15 +17,21 @@ export async function POST(request: Request) {
     }
     const { email, password, remember } = parsed.data;
     const forwarded = request.headers.get("x-forwarded-for");
-    const ip = forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
+    const ip =
+      forwarded?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "local";
     const normalized = email.toLowerCase();
- await ensureIdentityIndexes();
+    await ensureIdentityIndexes();
     const [ipOk, accountOk] = await Promise.all([
       rateLimit(`login:ip:${ip}`, 30, 15 * 60 * 1000),
       rateLimit(`login:acct:${ip}:${normalized}`, 8, 15 * 60 * 1000),
     ]);
     if (!ipOk || !accountOk) {
-      return jsonError("Too many sign-in attempts. Please wait a few minutes and try again.", 429);
+      return jsonError(
+        "Too many sign-in attempts. Please wait a few minutes and try again.",
+        429,
+      );
     }
 
     const { users } = await collections();
@@ -36,11 +41,25 @@ export async function POST(request: Request) {
       return jsonError("Incorrect email or password.", 401);
     }
     if (user.isSuspended) {
-      return jsonError("This account has been suspended. Contact the Khidmat team.", 403);
+      return jsonError(
+        "This account has been suspended. Contact the Khidmat team.",
+        403,
+      );
     }
-    return startSession(request, user, {user:toUserDTO(user),email:user.email}, remember);
+    return startSession(
+      request,
+      user,
+      { user: toUserDTO(user), email: user.email },
+      remember,
+    );
   } catch (error) {
-    console.error("[khidmat] login failed",error instanceof Error?error.name:"unknown");
-    return jsonError("The account database is unavailable. Please retry shortly.",503);
+    console.error(
+      "[khidmat] login failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return jsonError(
+      "The account database is unavailable. Please retry shortly.",
+      503,
+    );
   }
 }

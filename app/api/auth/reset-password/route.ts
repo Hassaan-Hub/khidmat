@@ -20,27 +20,46 @@ export async function POST(request: Request) {
       return jsonError(issue.message, 400, { fields: issue.fields });
     }
     if (!(await rateLimit(`reset:${clientIp(request)}`, 10, 15 * 60 * 1000))) {
-      return jsonError("Too many attempts. Please try again in a few minutes.", 429);
+      return jsonError(
+        "Too many attempts. Please try again in a few minutes.",
+        429,
+      );
     }
-    const digest = createHash("sha256").update(parsed.data.token.toLowerCase()).digest("hex");
+    const digest = createHash("sha256")
+      .update(parsed.data.token.toLowerCase())
+      .digest("hex");
     const { users } = await collections();
     const user = await users.findOne({
       resetDigest: digest,
       resetUntil: { $gt: new Date() },
     });
     if (!user) {
-      return jsonError("This reset link is invalid or has expired. Request a new one.", 400);
+      return jsonError(
+        "This reset link is invalid or has expired. Request a new one.",
+        400,
+      );
     }
     const now = new Date();
     const passwordHash = await hashPassword(parsed.data.password);
-    const update=await users.updateOne(
-      { _id: user._id,resetDigest:digest,resetUntil:{$gt:now} },
-      { $set: { passwordHash, updatedAt: now }, $unset: { resetDigest: "", resetUntil: "" } },
+    const update = await users.updateOne(
+      { _id: user._id, resetDigest: digest, resetUntil: { $gt: now } },
+      {
+        $set: { passwordHash, updatedAt: now },
+        $unset: { resetDigest: "", resetUntil: "" },
+      },
     );
-    if(!update.modifiedCount)return jsonError("Reset link no longer valid",400);await invalidateUserSessions(user._id);
+    if (!update.modifiedCount)
+      return jsonError("Reset link no longer valid", 400);
+    await invalidateUserSessions(user._id);
     return jsonOk({ ok: true });
   } catch (error) {
-    console.error("[khidmat] reset-password failed",error instanceof Error?error.name:"unknown");
-    return jsonError("Could not reset your password right now. Please try again.", 503);
+    console.error(
+      "[khidmat] reset-password failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return jsonError(
+      "Could not reset your password right now. Please try again.",
+      503,
+    );
   }
 }

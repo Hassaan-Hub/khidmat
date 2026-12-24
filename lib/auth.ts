@@ -4,13 +4,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { collections } from "./db";
 import { verifyGoogle } from "./verifyGoogle";
 import type { UserDTO } from "../models/dto";
-import type { AuthProvider, Role, UserDoc, VolunteerStatus } from "../models/types";
+import type {
+  AuthProvider,
+  Role,
+  UserDoc,
+  VolunteerStatus,
+} from "../models/types";
 
 export const SESSION_COOKIE = "khidmat_session";
 const DEFAULT_LIFETIME = 7 * 24 * 60 * 60; // 7 days
 const REMEMBER_LIFETIME = 30 * 24 * 60 * 60; // 30 days
 
-const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+const digest = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
 
 export type AuthContext = {
   user: UserDoc;
@@ -18,7 +24,9 @@ export type AuthContext = {
   provider: AuthProvider;
 };
 
-export function isGoogleUser(user: Pick<UserDoc, "authProvider" | "firebaseUid">): boolean {
+export function isGoogleUser(
+  user: Pick<UserDoc, "authProvider" | "firebaseUid">,
+): boolean {
   return user.authProvider === "google" || !!user.firebaseUid;
 }
 
@@ -35,11 +43,16 @@ export function isAdminUser(user: UserDoc): boolean {
 /** Resolve the application role, including legacy records from the earlier schema. */
 export function effectiveRole(user: UserDoc): Role | null {
   if (isAdminUser(user)) return "ADMIN";
-  if (user.role === "DONOR" || user.role === "VOLUNTEER" || user.role === "RECEIVER") {
+  if (
+    user.role === "DONOR" ||
+    user.role === "VOLUNTEER" ||
+    user.role === "RECEIVER"
+  ) {
     return user.role;
   }
   const legacy = user.khidmatRole?.trim().toUpperCase();
-  if (legacy === "DONOR" || legacy === "VOLUNTEER" || legacy === "RECEIVER") return legacy;
+  if (legacy === "DONOR" || legacy === "VOLUNTEER" || legacy === "RECEIVER")
+    return legacy;
   return null;
 }
 
@@ -69,7 +82,10 @@ export function toUserDTO(user: UserDoc): UserDTO {
   };
 }
 
-export function requireRole(auth: AuthContext, ...roles: Role[]): Response | null {
+export function requireRole(
+  auth: AuthContext,
+  ...roles: Role[]
+): Response | null {
   if (!auth.role || !roles.includes(auth.role)) {
     return Response.json(
       { error: "You do not have permission to perform this action." },
@@ -91,8 +107,15 @@ export function sameOrigin(request: Request): boolean {
       ? target.protocol + "//" + host
       : target.origin;
   return (
-    (!origin || origin === expected || (request.headers.get("sec-fetch-site")==="same-origin" && !!host && origin==="https://"+host && host.endsWith(".vercel.app"))) &&
-    ["same-origin", "none", null].includes(request.headers.get("sec-fetch-site"))
+    (!origin ||
+      origin === expected ||
+      (request.headers.get("sec-fetch-site") === "same-origin" &&
+        !!host &&
+        origin === "https://" + host &&
+        host.endsWith(".vercel.app"))) &&
+    ["same-origin", "none", null].includes(
+      request.headers.get("sec-fetch-site"),
+    )
   );
 }
 
@@ -151,7 +174,10 @@ export async function clearSession(request: Request): Promise<NextResponse> {
     const { sessions } = await collections();
     await sessions.deleteOne({ _id: digest(token) });
   }
-  const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  const response = NextResponse.json(
+    { ok: true },
+    { headers: { "Cache-Control": "no-store" } },
+  );
   return setCookie(response, request, "", 0);
 }
 
@@ -160,7 +186,9 @@ export async function invalidateUserSessions(userId: ObjectId): Promise<void> {
   await sessions.deleteMany({ userId });
 }
 
-async function manualUserFromRequest(request: Request): Promise<UserDoc | null> {
+async function manualUserFromRequest(
+  request: Request,
+): Promise<UserDoc | null> {
   const token = readCookie(request);
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   const { sessions, users } = await collections();
@@ -186,7 +214,9 @@ function suspended(): Response {
  * Resolve the caller from either a Firebase ID token (Authorization: Bearer)
  * or the HTTP-only manual session cookie. Returns a Response on failure.
  */
-export async function currentUser(request: Request): Promise<AuthContext | Response> {
+export async function currentUser(
+  request: Request,
+): Promise<AuthContext | Response> {
   if (request.headers.has("authorization")) {
     const claims = await verifyGoogle(request);
     if (claims instanceof Response) return claims;
@@ -209,7 +239,10 @@ export async function currentUser(request: Request): Promise<AuthContext | Respo
     }
   }
 
-  if (!["GET", "HEAD", "OPTIONS"].includes(request.method) && !sameOrigin(request)) {
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+    !sameOrigin(request)
+  ) {
     return Response.json(
       { error: "Invalid request origin." },
       { status: 403, headers: { "Cache-Control": "no-store" } },
@@ -235,8 +268,11 @@ export async function currentUser(request: Request): Promise<AuthContext | Respo
 }
 
 /** Best-effort optional authentication for public endpoints. */
-export async function optionalUser(request: Request): Promise<AuthContext | null> {
-  if (!request.headers.has("authorization") && !readCookie(request)) return null;
+export async function optionalUser(
+  request: Request,
+): Promise<AuthContext | null> {
+  if (!request.headers.has("authorization") && !readCookie(request))
+    return null;
   try {
     const auth = await currentUser(request);
     return auth instanceof Response ? null : auth;

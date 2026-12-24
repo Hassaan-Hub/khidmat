@@ -20,7 +20,6 @@ import AreaMap from "./AreaMap";
 import { centres, distance } from "../lib/boardAreas";
 import Account, { apiFetch } from "./Account";
 
-
 const services = [
   "Donate food",
   "Request food",
@@ -982,7 +981,11 @@ export default function Home() {
         (!localStorage.getItem("theme") &&
           matchMedia("(prefers-color-scheme:dark)").matches),
     );
-    if (!((new URLSearchParams(location.search).get("login")==="1"||location.pathname!=="/") || location.pathname!=="/"))
+    if (!(
+      new URLSearchParams(location.search).get("login") === "1" ||
+      location.pathname !== "/" ||
+      location.pathname !== "/"
+    ))
       void fetch("/api/impact")
         .then((r) => (r.ok ? r.json() : null))
         .then(setImpact)
@@ -991,8 +994,20 @@ export default function Home() {
   useEffect(() => {
     document.documentElement.classList.toggle("night", night);
   }, [night]);
-  const [login, setLogin] = useState(false);
-  useEffect(() => setLogin((location.search.includes("login=1")||location.pathname!=="/")), []);
+  const [login, setLogin] = useState<boolean | null>(null);
+  useEffect(
+    () =>
+      setLogin(
+        location.search.includes("login=1") || location.pathname !== "/",
+      ),
+    [],
+  );
+  if (login === null)
+    return (
+      <main aria-busy="true" className="start-view">
+        Khidmat
+      </main>
+    );
   if (login)
     return (
       <Account>

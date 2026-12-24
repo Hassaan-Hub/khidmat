@@ -21,19 +21,29 @@ export async function POST(request: Request) {
     }
     const data = parsed.data;
     if (!(await rateLimit(`signup:${clientKey(request)}`, 8, 15 * 60 * 1000))) {
-      return jsonError("Too many sign-up attempts. Please try again in a few minutes.", 429);
+      return jsonError(
+        "Too many sign-up attempts. Please try again in a few minutes.",
+        429,
+      );
     }
 
     const { users } = await collections();
     const email = data.email.toLowerCase();
     if (email === adminEmail()) {
-      return jsonError("This email is reserved. Sign in with Google instead.", 409);
+      return jsonError(
+        "This email is reserved. Sign in with Google instead.",
+        409,
+      );
     }
     const existing = await users.findOne({ email }, { projection: { _id: 1 } });
     if (existing) {
-      return jsonError("An account with this email already exists. Try signing in.", 409, {
-        fields: { email: "This email is already registered." },
-      });
+      return jsonError(
+        "An account with this email already exists. Try signing in.",
+        409,
+        {
+          fields: { email: "This email is already registered." },
+        },
+      );
     }
 
     const now = new Date();
@@ -72,21 +82,38 @@ export async function POST(request: Request) {
       isVolunteer
         ? "Your volunteer account is ready. An administrator will verify you before you can claim pickups."
         : "Your account is ready. Explore the dashboard to get started.",
-      isVolunteer ? "/dashboard/volunteer" : data.role === "DONOR" ? "/dashboard/donor" : "/dashboard/receiver",
-    );
-    return startSession(request, user, {user:toUserDTO(user),email:user.email});
+      isVolunteer
+        ? "/dashboard/volunteer"
+        : data.role === "DONOR"
+          ? "/dashboard/donor"
+          : "/dashboard/receiver",
+    ).catch(() => console.warn("Welcome notification unavailable"));
+    return startSession(request, user, {
+      user: toUserDTO(user),
+      email: user.email,
+    });
   } catch (error) {
     if (isDuplicateKey(error)) {
       return jsonError("An account with this email already exists.", 409);
     }
-    console.error("[khidmat] signup failed",error instanceof Error?error.name:"unknown");
-    return jsonError("Could not create your account right now. Please try again.", 503);
+    console.error(
+      "[khidmat] signup failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return jsonError(
+      "Could not create your account right now. Please try again.",
+      503,
+    );
   }
 }
 
 function clientKey(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
+  return (
+    forwarded?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "local"
+  );
 }
 
 function isDuplicateKey(error: unknown): boolean {

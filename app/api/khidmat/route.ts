@@ -27,7 +27,7 @@ async function handle(req: Request) {
   try {
     const db = await database();
     const people = db.collection("users");
-    const user=auth.user;
+    const user = auth.user;
     if (!user || user.isSuspended) return fail("Account unavailable", 403);
     const owner = String(user._id);
     const records = db.collection("assistance");
@@ -104,7 +104,13 @@ async function handle(req: Request) {
       await people.updateOne({ _id: target._id }, {
         $set: {
           isSuspended: suspend,
-          ...(suspend ? { verifiedVolunteer: false,volunteerStatus:"PENDING",isVerified:false } : {}),
+          ...(suspend
+            ? {
+                verifiedVolunteer: false,
+                volunteerStatus: "PENDING",
+                isVerified: false,
+              }
+            : {}),
         },
         $push: {
           moderation: {
@@ -235,7 +241,14 @@ async function handle(req: Request) {
         ? await people
             .find(
               { $or: [{ role: "VOLUNTEER" }, { khidmatRole: "Volunteer" }] },
-              { projection: { name: 1, email: 1, verifiedVolunteer: 1,volunteerStatus:1 } },
+              {
+                projection: {
+                  name: 1,
+                  email: 1,
+                  verifiedVolunteer: 1,
+                  volunteerStatus: 1,
+                },
+              },
             )
             .limit(100)
             .toArray()
@@ -246,8 +259,8 @@ async function handle(req: Request) {
       const selected = await people.updateOne(
         {
           _id: user._id,
-          khidmatRole: { $exists: false },
-          role: { $exists: false },
+          khidmatRole: { $in: [null] },
+          role: { $in: [null] },
         },
         {
           $set: {
@@ -938,7 +951,12 @@ async function handle(req: Request) {
         role,
         totals,
         rows,
-        volunteers:volunteers.map(v=>({...v,verifiedVolunteer:v.volunteerStatus==="VERIFIED"||(!v.volunteerStatus&&v.verifiedVolunteer===true)})),
+        volunteers: volunteers.map((v) => ({
+          ...v,
+          verifiedVolunteer:
+            v.volunteerStatus === "VERIFIED" ||
+            (!v.volunteerStatus && v.verifiedVolunteer === true),
+        })),
         accounts,
         history,
         issues,
