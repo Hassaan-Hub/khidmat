@@ -1,6 +1,3 @@
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-
 export type GoogleClaims = {
   uid: string;
   email: string;
@@ -32,6 +29,8 @@ export async function verifyGoogle(
   }
 
   try {
+    const { getApps, initializeApp } = await import("firebase-admin/app");
+    const { getAuth } = await import("firebase-admin/auth");
     const app =
       getApps().find((existing) => existing.name === projectId) ??
       initializeApp({ projectId }, projectId);
