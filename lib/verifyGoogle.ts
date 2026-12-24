@@ -1,16 +1,64 @@
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 
-export async function verifyGoogle(request: Request) {
-  const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) return Response.json({ error: "Firebase ID token required." }, { status: 401 });
-  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
-  if (!projectId) return Response.json({ error: "Firebase project ID is missing." }, { status: 503 });
+export type GoogleClaims = {
+  uid: string;
+  email: string;
+  name?: string;
+  picture?: string;
+};
 
-  const app = getApps().find(app => app.name === projectId) ?? initializeApp({ projectId }, projectId);
-  const claims = await getAuth(app).verifyIdToken(token).catch(() => null);
-  if (!claims) return Response.json({ error: "Sign in again with Google." }, { status: 401 });
-  if (claims.firebase.sign_in_provider !== "google.com" || !claims.email_verified || !claims.email?.trim())
-    return Response.json({ error: "Use a verified Google email." }, { status: 403 });
-  return claims;
+/**
+ * Verify a Firebase ID token from the Authorization header.
+ * Only verified Google-provider tokens are accepted.
+ */
+export async function verifyGoogle(
+  request: Request,
+): Promise<GoogleClaims | Response> {
+  const header = request.headers.get("authorization");
+  const token = header?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) {
+    return Response.json(
+      { error: "Sign in with Google to continue." },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+  if (!projectId) {
+    return Response.json(
+      { error: "Google sign-in is not configured on the server." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  try {
+    const app =
+      getApps().find((existing) => existing.name === projectId) ??
+      initializeApp({ projectId }, projectId);
+    const claims = await getAuth(app).verifyIdToken(token).catch(() => null);
+    if (!claims) {
+      return Response.json(
+        { error: "Your Google session expired. Sign in again." },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    const provider = claims.firebase?.sign_in_provider;
+    if (provider !== "google.com" || !claims.email_verified || !claims.email?.trim()) {
+      return Response.json(
+        { error: "Use a verified Google account to sign in." },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    return {
+      uid: claims.uid,
+      email: claims.email.trim().toLowerCase(),
+      name: typeof claims.name === "string" ? claims.name : undefined,
+      picture: typeof claims.picture === "string" ? claims.picture : undefined,
+    };
+  } catch {
+    return Response.json(
+      { error: "Unable to verify your Google session. Try again." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 }
