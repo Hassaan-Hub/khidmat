@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import {
+  Sun,
+  Moon,
   HandHeart,
   Utensils,
   HeartPulse,
@@ -1036,13 +1038,15 @@ export default function Home() {
             {urdu ? "English" : "Roman Urdu"}
           </button>
           <button
-            aria-label="Toggle theme"
+            className="theme-toggle"
+            aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
+            title={night ? "Switch to light theme" : "Switch to dark theme"}
             onClick={() => {
               localStorage.setItem("theme", night ? "light" : "dark");
               setNight(!night);
             }}
           >
-            {night ? "Light" : "Dark"}
+            {night ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
           </button>
           <a className="cta" href="/?login=1">
             {urdu ? "Login karein" : "Sign in"} <ArrowUpRight size={18} />

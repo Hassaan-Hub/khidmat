@@ -7,3 +7,22 @@
 
 
 .start-view{display:grid;min-height:60vh;place-items:center;font-weight:700;font-size:24px;color:#056848}.auth-card .accept a{text-decoration:underline}.auth-card select{max-width:100%}.auth-card input[type=checkbox]{width:18px;height:18px;margin:0}.auth-card input,.auth-card select{font-size:16px}.board article{overflow-wrap:anywhere}
+
+/* Theme controls and narrow-screen form readability. */
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; min-width: 44px; min-height: 44px; padding: 10px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #45a981; outline-offset: 3px; }
+.night { color-scheme: dark; }
+.night textarea { background: #10251f; color: #eefbf3; border-color: #648477; }
+.night input::placeholder, .night textarea::placeholder { color: #a8c3b7; opacity: 1; }
+.night .auth-card, .night .board .panel { border-color: #486357; }
+.night .auth-card label, .night .auth-card p { color: #d4e7dd; }
+.night .auth-card a { color: #a7edc8; }
+.board > *, .auth-card, .kh .hero > * { min-width: 0; }
+.board p, .board h2, .auth-card p { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .kh .bar { gap: 8px; }
+  .kh .bar strong { margin-right: auto; }
+  .kh .bar nav { order: 5; width: 100%; justify-content: center; flex-wrap: wrap; }
+  .kh .bar .theme-toggle { min-width: 44px; min-height: 44px; }
+  .board textarea, .auth-card select { font-size: 16px; max-width: 100%; }
+}
