@@ -69,3 +69,17 @@ button:focus-visible, a:focus-visible { outline: 3px solid #45a981; outline-offs
  .kh .bar nav { order: 5; width: 100%; justify-content: center; }
 }
 .night .kh .bar nav a { color: #c5efd7; } .night .kh .theme-toggle { background: #214639; color: #d8f5e5; }
+
+/* Animate theme colors while preserving layout and reduced-motion preferences. */
+body, header, .kh, .kh section, .kh article, .kh .services,
+.kh .hero b, .kh .services a, .kh footer, .auth-card, .board .panel,
+button, a, input, select, textarea, h1, h2, p, b, em, summary, details {
+  transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  body, header, .kh, .kh section, .kh article, .kh .services,
+  .kh .hero b, .kh .services a, .kh footer, .auth-card, .board .panel,
+  button, a, input, select, textarea, h1, h2, p, b, em, summary, details {
+    transition: none;
+  }
+}

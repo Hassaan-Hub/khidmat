@@ -1076,7 +1076,7 @@ export default function Home() {
               <a href="/?login=1">{urdu ? "Madad lein" : "Request help"}</a>
             </div>
           </div>
-          <img src="/meal.jpg" alt="A freshly prepared rice dish" />
+          <img src="/food-sharing.png" alt="People sharing a freshly prepared meal" />
         </div>
         <h2 id="services">
           {urdu
