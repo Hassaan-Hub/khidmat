@@ -1127,19 +1127,24 @@ export default function Home() {
             );
           })}
         </div>
-        <div className="story" id="how">
+        <div className="story">
+          <section className="info-card" id="how">
           <h2>{urdu ? "Kaise kaam karta hai" : "How it works"}</h2>
           <p>
             {urdu
               ? "Khana aur pickup ka waqt batayein. Ghar walay private darkhwast dete hain. Razakar khana pohanchata hai aur ghar walay tasdeeq karte hain."
               : "Share a meal and its pickup window. Families request help privately. A volunteer collects the food and the family confirms receipt."}
           </p>
-          <h2 id="match">{urdu ? "Qareebi zaroorat" : "Smart matching"}</h2>
+          </section>
+          <section className="info-card" id="match">
+          <h2>{urdu ? "Qareebi zaroorat" : "Smart matching"}</h2>
           <p>
             We look for a nearby family whose serving needs and timing fit the
             donation.
           </p>
-          <h2 id="impact">{urdu ? "Hamari khidmat" : "Community impact"}</h2>
+          </section>
+          <section className="impact-card" id="impact">
+          <h2>{urdu ? "Hamari khidmat" : "Community impact"}</h2>
           <p>
             {impact ? (
               <span className="numbers">
@@ -1151,7 +1156,9 @@ export default function Home() {
               "Check your dashboard for delivery progress."
             )}
           </p>
-          <h2 id="faq">FAQs</h2>
+          </section>
+          <section className="faq-card" id="faq">
+          <h2>FAQs</h2>
           <details>
             <summary>
               {urdu ? "Mera pata kaun dekh sakta hai?" : "Who sees my address?"}
@@ -1170,6 +1177,7 @@ export default function Home() {
               ? "Receiver chun kar tibbi madad ki darkhwast jama karein."
               : "Choose Receiver and submit a private medical request for admin review."}
           </details>
+          </section>
         </div>
       </main>
       <footer>
