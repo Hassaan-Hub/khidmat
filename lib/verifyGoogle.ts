@@ -28,13 +28,18 @@ export async function verifyGoogle(
     );
   }
 
+  let stage = "import app";
   try {
     const { getApps, initializeApp } = await import("firebase-admin/app");
+    stage = "import auth";
     const { getAuth } = await import("firebase-admin/auth");
+    stage = "initialize app";
     const app =
       getApps().find((existing) => existing.name === projectId) ??
       initializeApp({ projectId }, projectId);
+    stage = "verify token";
     const claims = await getAuth(app).verifyIdToken(token).catch(() => null);
+    stage = "read claims";
     if (!claims) {
       return Response.json(
         { error: "Your Google session expired. Sign in again." },
@@ -55,6 +60,7 @@ export async function verifyGoogle(
       picture: typeof claims.picture === "string" ? claims.picture : undefined,
     };
   } catch {
+    console.error("Google verification failed at", stage);
     return Response.json(
       { error: "Unable to verify your Google session. Try again." },
       { status: 503, headers: { "Cache-Control": "no-store" } },
