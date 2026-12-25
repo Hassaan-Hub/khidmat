@@ -1,58 +1,23 @@
 "use client";
 
 import { AREA_NAMES } from "../lib/areas";
-import { firebaseErrorMessage } from "../lib/firebase";
 import { useLanguage } from "./language";
 import { createContext, useEffect, useState, type FormEvent } from "react";
-import { getApps, initializeApp } from "firebase/app";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from "firebase/auth";
-
-const config = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
-
-const configured = Object.values(config).every((value) => value?.trim());
-function auth() {
-  return getAuth(getApps()[0] ?? initializeApp(config));
-}
-
-function safeAuth() {
-  try {
-    return configured ? auth() : null;
-  } catch {
-    return null;
-  }
-}
 export const ManualAccount = createContext(false);
 
 export async function apiFetch(
   path: "/api/khidmat" | `/api/users${string}` | "/api/tasks",
   options: RequestInit = {},
 ) {
-  const client = safeAuth();
-  const user = client?.currentUser;
   const headers = new Headers(options.headers);
-  if (user) headers.set("Authorization", "Bearer " + (await user.getIdToken()));
-  if (client?.currentUser !== user) throw new Error("Account changed.");
   const response = await fetch(path, {
     ...options,
     headers,
     cache: "no-store",
     redirect: "error",
   });
-  if (client?.currentUser !== user) throw new Error("Account changed.");
   if (response.status === 401) {
-    if (client && user) await signOut(client);
-    else window.dispatchEvent(new Event("session-ended"));
+    window.dispatchEvent(new Event("session-ended"));
   }
   return response;
 }
@@ -161,50 +126,21 @@ export default function Account({ children }: { children: React.ReactNode }) {
       setEmail("");
       setBusy(true);
       try {
-        const user = safeAuth()?.currentUser;
-        if (!user) {
-          const saved = await manual("GET");
-          if (generation === current) {
-            setLocal(!!saved);
-            setEmail(saved);
-          }
-          return;
+        const saved = await manual("GET");
+        if (generation === current) {
+          setLocal(!!saved);
+          setEmail(saved);
         }
-        const token = await user.getIdToken();
-        if (generation !== current) return;
-        const response = await fetch("/api/auth/google", {
-          method: "POST",
-          headers: { Authorization: "Bearer " + token },
-        });
-        const result = await readAuth(response);
-        if (generation !== current) return;
-        if (!response.ok) throw new Error(result.error);
-        setLocal(false);
-        setEmail(result.user.email);
       } catch (err) {
         if (generation !== current) return;
         setError(err instanceof Error ? err.message : "Please sign in again.");
-        if (safeAuth()?.currentUser) await signOut(auth()).catch(() => {});
       } finally {
         if (generation === current) setBusy(false);
       }
     };
-    let unsubscribe: (() => void) | undefined;
-    try {
-      if (safeAuth()) unsubscribe = onAuthStateChanged(auth(), restore);
-      else void restore();
-    } catch {
-      void manual("GET")
-        .then((address) => {
-          setEmail(address);
-          setLocal(!!address);
-        })
-        .catch(() => setError("Session unavailable"))
-        .finally(() => setBusy(false));
-    }
+    void restore();
     return () => {
       generation++;
-      unsubscribe?.();
       window.removeEventListener("session-ended", clear);
     };
   }, []);
@@ -253,21 +189,9 @@ export default function Account({ children }: { children: React.ReactNode }) {
         await manual("DELETE");
         setEmail("");
         setLocal(false);
-      } else if (email) {
-        await signOut(auth());
-      } else {
-        if (!configured)
-          throw new Error(
-            "Google login needs Firebase configuration in Vercel.",
-          );
-        const provider = new GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        await signInWithPopup(auth(), provider);
       }
     } catch (err) {
-      const code = err instanceof Error && "code" in err ? err.code : "";
-      if (code !== "auth/popup-closed-by-user")
-        setError(firebaseErrorMessage(err));
+      setError(err instanceof Error ? err.message : "Please try again.");
     } finally {
       setBusy(false);
     }
@@ -361,12 +285,6 @@ export default function Account({ children }: { children: React.ReactNode }) {
           ) : (
             <>
               {notice && <p role="status">{notice}</p>}
-              <button className="google-login" disabled={busy} onClick={toggle}>
-                {t("Continue with Google", "Google se login karein")}
-              </button>
-              <div className="divider">
-                {t("or use email", "ya email istemal karein")}
-              </div>
               <form onSubmit={submit} key={signup ? "signup" : "login"}>
                 {signup && (
                   <label>

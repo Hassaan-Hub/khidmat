@@ -20,8 +20,6 @@
     "@types/react-dom": "^19.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "firebase": "^13.5.1",
-    "firebase-admin": "^14.7.0",
     "framer-motion": "^15.0.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.96.0",
@@ -45,6 +43,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:auth": "node --experimental-strip-types --test scripts/auth-password.test.mjs"
   }
 }

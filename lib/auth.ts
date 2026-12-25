@@ -2,7 +2,6 @@ import { createHash, randomBytes } from "node:crypto";
 import type { ObjectId } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
 import { collections } from "./db";
-import { verifyGoogle } from "./verifyGoogle";
 import type { UserDTO } from "../models/dto";
 import type {
   AuthProvider,
@@ -210,35 +209,10 @@ function suspended(): Response {
   );
 }
 
-/**
- * Resolve the caller from either a Firebase ID token (Authorization: Bearer)
- * or the HTTP-only manual session cookie. Returns a Response on failure.
- */
+/** Resolve the caller from the HTTP-only manual session cookie. */
 export async function currentUser(
   request: Request,
 ): Promise<AuthContext | Response> {
-  if (request.headers.has("authorization")) {
-    const claims = await verifyGoogle(request);
-    if (claims instanceof Response) return claims;
-    try {
-      const { users } = await collections();
-      const user = await users.findOne({ firebaseUid: claims.uid });
-      if (!user) {
-        return Response.json(
-          { error: "Sign in again to continue.", code: "PROFILE_REQUIRED" },
-          { status: 401, headers: { "Cache-Control": "no-store" } },
-        );
-      }
-      if (user.isSuspended) return suspended();
-      return { user, role: effectiveRole(user), provider: "google" };
-    } catch {
-      return Response.json(
-        { error: "Unable to verify your session. Please try again." },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-  }
-
   if (
     !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
     !sameOrigin(request)
@@ -271,8 +245,7 @@ export async function currentUser(
 export async function optionalUser(
   request: Request,
 ): Promise<AuthContext | null> {
-  if (!request.headers.has("authorization") && !readCookie(request))
-    return null;
+  if (!readCookie(request)) return null;
   try {
     const auth = await currentUser(request);
     return auth instanceof Response ? null : auth;

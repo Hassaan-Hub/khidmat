@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const email = data.email.toLowerCase();
     if (email === adminEmail()) {
       return jsonError(
-        "This email is reserved. Sign in with Google instead.",
+        "This email is reserved. Contact the Khidmat team for account access.",
         409,
       );
     }
